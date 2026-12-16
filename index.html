@@ -1,535 +1,282 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E-dnevnik v2.4 - Pro</title>
-    
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#0284c7">
-    
-    <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'><circle cx='256' cy='256' r='240' fill='%230284c7'/><text x='180' y='320' font-family='sans-serif' font-size='200' font-weight='bold' fill='%23ffffff'>E</text><text x='320' y='250' font-family='sans-serif' font-size='120' font-weight='bold' fill='%23ffffff'>+</text></svg>">
-
-    <script>
-        const mojManifest = {
-            "name": "E-dnevnik v2.4 Pro",
-            "short_name": "E-dnevnik Plus",
-            "start_url": ".",
-            "display": "standalone",
-            "background_color": "#0f172a",
-            "theme-color": "#0284c7",
-            "description": "Najbolji simulator ocjena i panik gumb za školu.",
-            "icons": [{ 
-                "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'><circle cx='256' cy='256' r='240' fill='%230284c7'/><text x='180' y='320' font-family='sans-serif' font-size='200' font-weight='bold' fill='%23ffffff'>E</text><text x='320' y='250' font-family='sans-serif' font-size='120' font-weight='bold' fill='%23ffffff'>+</text></svg>", 
-                "sizes": "512x512", 
-                "type": "image/png", 
-                "purpose": "any maskable" 
-            }]
-        };
-        const blobManifest = new Blob([JSON.stringify(mojManifest)], {type: 'application/json'});
-        const linkManifest = document.createElement('link'); linkManifest.rel = 'manifest'; linkManifest.href = URL.createObjectURL(blobManifest); document.head.appendChild(linkManifest);
-
-        if ('serviceWorker' in navigator) {
-            const swKod = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(clients.claim())); self.addEventListener('fetch', e => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });`;
-            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swKod], {type: 'application/javascript'}))).catch(err => console.log("SW Error", err));
-        }
-    </script>
-
-    <style>
-        :root {
-            --bg-boja: #0f172a; --tekst-boja: #f8fafc; --kartica-bg: #1e293b; --border-boja: #334155;
-            --pod-bg: #0f172a; --tekst-svijetli: #94a3b8; --gumb-sekundarni: #334155; --gumb-sekundarni-tekst: #f8fafc; --accent-boja: #38bdf8;
-        }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg-boja); color: var(--tekst-boja); margin: 0; padding: 0; }
-        .header { background-color: #0284c7; color: white; padding: 15px 20px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
-        .header-naslov-lijevo { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
-        .header-desno-grupa { display: flex; align-items: center; gap: 15px; }
-        .ime-trenutnog-racuna { font-size: 13px; font-weight: bold; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 200px; text-transform: uppercase; }
-        .gumb-zupcanik { background: none; border: none; color: white; font-size: 20px; cursor: pointer; }
-        .postavke-blok-panel { display: none; position: absolute; top: 60px; right: 10px; background-color: var(--kartica-bg); border-radius: 12px; padding: 15px; width: 280px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); border: 1px solid var(--border-boja); z-index: 150; }
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 200; overflow-y: auto; padding: 20px 0; box-sizing: border-box; backdrop-filter: blur(4px); }
-        .modal-sadrzaj { position: relative; margin: 0 auto; background: var(--kartica-bg); padding: 25px; border-radius: 16px; width: 90%; max-width: 450px; border: 1px solid var(--border-boja); }
-        .sekcija-box { border: 1px solid var(--border-boja); border-radius: 8px; padding: 10px; margin-bottom: 12px; background-color: var(--pod-bg); }
-        .sekcija-naslov { font-size: 11px; font-weight: bold; margin-bottom: 6px; color: var(--accent-boja); text-transform: uppercase; }
-        .container { max-width: 500px; margin: 0 auto; padding: 15px; box-sizing: border-box; }
-        
-        .glavni-prosjek-box { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 16px; padding: 20px; margin-bottom: 15px; border: 1px solid #38bdf8; box-shadow: 0 4px 20px rgba(56, 189, 248, 0.15); text-align: center; }
-        .glavni-prosjek-iznos { font-size: 42px; color: #38bdf8; font-weight: 900; margin: 5px 0; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
-        .roast-poruka { font-size: 13px; font-style: italic; color: #fb7185; font-weight: bold; min-height: 18px; margin-top: 5px; }
-
-        .sort-bar { display: flex; gap: 5px; margin-bottom: 15px; }
-        .sort-bar button { flex: 1; padding: 8px; font-size: 11px; font-weight: bold; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-boja); background: var(--kartica-bg); color: var(--tekst-boja); outline: 2px solid transparent; transition: all 0.2s; }
-        .sort-bar button.aktivni-sort { background: #0284c7; color: white; border-color: #38bdf8; outline: 2px solid #38bdf8; }
-        
-        .predmet-kartica { background-color: var(--kartica-bg); border-radius: 14px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border-boja); position: relative; }
-        .predmet-kartica.kritican { border-left: 5px solid #ef4444; }
-        .predmet-kartica.stabilan { border-left: 5px solid #22c55e; }
-        .predmet-glavno { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .predmet-info h4 { margin: 0; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .plavi-kruzic { background: #0284c7; color: white; width: 42px; height: 42px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 900; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
-        
-        .prikaz-cilja-box { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; padding: 8px; border-radius: 8px; font-size: 12px; margin-top: 8px; font-weight: 600; }
-
-        .ocjena-broj { display: inline-block; background-color: #334155; padding: 4px 8px; margin: 2px; border-radius: 6px; font-weight: 700; cursor: pointer; border: 1px solid var(--border-boja); font-size: 12px; }
-        .ocjena-broj.simulirana { background: #e11d48 !important; color: white; border-color: #fda4af; }
-        
-        input, select { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 8px; border: 1px solid var(--border-boja); background: var(--pod-bg); color: var(--tekst-boja); margin-bottom: 8px; font-size: 14px; }
-        .gumb-primarni { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3); }
-        .gumb-mini { background: var(--gumb-sekundarni); color: var(--gumb-sekundarni-tekst); border: 1px solid var(--border-boja); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
-        .gubi-ocjena-red { display: flex; gap: 4px; margin-bottom: 8px; }
-        .gumb-brza-ocjena { flex: 1; padding: 8px; font-weight: bold; background: #334155; color: white; border: 1px solid var(--border-boja); border-radius: 6px; cursor: pointer; font-size: 14px; }
-        
-        .panik-zona { background: rgba(244, 63, 94, 0.1); border: 1px dashed #f43f5e; border-radius: 8px; padding: 8px; margin-top: 8px; }
-        .panik-naslov { font-size: 10px; font-weight: bold; color: #f43f5e; text-transform: uppercase; margin-bottom: 4px; display: flex; justify-content: space-between; }
-
-        .modal-svjedodzba-sadrzaj { max-width: 450px; background: var(--kartica-bg) !important; color: var(--tekst-boja) !important; padding: 20px; }
-        .svjedodzba-jednostavna { border: 1px dashed var(--accent-boja); padding: 15px; border-radius: 12px; background: var(--pod-bg); }
-        .svj-naslov-jednostavan { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 15px; color: var(--accent-boja); text-transform: uppercase; }
-        .svj-lista-predmeta { margin: 15px 0; }
-        .svj-red-jednostavan { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-boja); font-size: 14px; }
-
-        .modul-redak { background: rgba(255,255,255,0.03); padding: 8px; border-radius: 8px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05); }
-    </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb"><title>E-dnevnik</title>
+<style>
+:root{--bg:#f4f7fb;--panel:#fff;--text:#172033;--muted:#68758a;--line:#dde4ef;--primary:#2563eb;--success:#16a34a;--danger:#dc2626;--shadow:0 8px 24px rgba(31,45,79,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+header{min-height:68px;height:auto;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:30}header h1{font-size:clamp(16px,4vw,21px);white-space:nowrap;margin:0}.head{display:flex;align-items:center;gap:8px}.profile-name{max-width:min(160px,22vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.icon{flex:0 0 auto;width:44px;height:44px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);display:grid;place-items:center;font-size:20px}
+main{width:100%;max-width:1080px;margin:auto;padding:18px}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel{padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}.card{padding:12px}.metric{font-size:clamp(22px,7vw,29px);overflow-wrap:anywhere}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between;flex-wrap:wrap}.toolbar{display:flex;gap:8px;align-items:center;margin:12px 0;width:100%}.search{flex:1;position:relative}.search span{position:absolute;left:12px;top:12px}.search input{padding-left:38px}.search input,.field input,.field select,.field textarea{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);padding:8px 10px}.toolbar select{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
+.btn{border:0;border-radius:10px;padding:10px 12px;background:var(--primary);color:white;font-weight:800}.btn.sec{background:var(--panel);border:1px solid var(--line);color:var(--text)}.btn.danger{background:var(--danger)}.btn.tiny{padding:6px 8px;font-size:12px}.subject{border:1px solid var(--line);border-radius:15px;margin-bottom:10px;overflow:hidden;background:var(--panel)}.subject.red{border-left:5px solid var(--danger)}.subject-head{display:flex;align-items:center;gap:10px;padding:12px;flex-wrap:wrap}.subject-name{flex:1;font-weight:850;min-width:120px;overflow-wrap:anywhere}.chev{border:0;background:none;color:var(--text);font-size:15px}.subject-body{border-top:1px solid var(--line);padding:12px}.grades{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}.grade{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--bg);color:var(--text);max-width:100%;white-space:nowrap}.grade.selected{outline:2px solid var(--primary)}.quick{display:flex;gap:6px;margin:9px 0;flex-wrap:wrap}.quick button{flex:1;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-weight:900;min-width:52px}.bulk{display:flex;gap:7px;flex-wrap:wrap}.bulk input{flex:1;min-width:0}.module{border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:8px}.module.best{border-color:#eab308;background:rgba(234,179,8,.08)}
+.overlay{position:fixed;inset:0;background:rgba(10,18,35,.5);z-index:50;display:grid;place-items:center;padding:14px}.modal{width:min(820px,100%);max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px}.modal.small{width:min(470px,100%)}.modal-head{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}.modal-body{padding:16px;min-width:0}.tabs{display:flex;gap:6px;overflow:auto;border-bottom:1px solid var(--line);padding-bottom:8px}.tab{border:0;border-radius:9px;background:transparent;color:var(--muted);padding:8px 10px;white-space:nowrap;font-weight:800;max-width:100%}.tab.active{background:var(--primary);color:white}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;font-weight:800;color:var(--muted)}textarea.field-control{min-height:100px}.list-item{border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px}.switch{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--primary)}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100;background:#111827;color:white;border-radius:10px;padding:10px 14px}.home-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}.help-section{margin:10px 0}.visual{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+body.dark{--bg:#0d1320;--panel:#151d2d;--text:#edf2fa;--muted:#aab5c6;--line:#29364a;--shadow:0 10px 28px rgba(0,0,0,.25);color-scheme:dark}
+body.minimal{--primary:#596579;--shadow:0 2px 8px rgba(31,45,79,.06);font-family:Trebuchet MS,Segoe UI,sans-serif}.minimal header{box-shadow:none}.minimal .panel,.minimal .card,.minimal .subject{border-radius:8px}.minimal .btn,.minimal .icon,.minimal .tab{border-radius:7px}
+body.contrast{--primary:#dc2626;--shadow:0 10px 0 rgba(220,38,38,.08);font-weight:600}.contrast .panel,.contrast .card,.contrast .subject{border-width:2px}.contrast .btn,.contrast .icon,.contrast .tab{border-radius:4px;font-weight:900}.contrast header{border-bottom:3px solid var(--primary)}
+body.ocean{--primary:#0891b2;--primary-soft:#cffafe}.ocean header{background:linear-gradient(135deg,var(--panel),rgba(8,145,178,.12))}.ocean .panel,.ocean .card,.ocean .subject{border-radius:20px}.ocean .btn{background:linear-gradient(135deg,#0891b2,#0d9488)}
+body.forest{--primary:#15803d;--shadow:0 8px 26px rgba(21,128,61,.10)}.forest header{border-bottom:3px solid #65a30d}.forest .panel,.forest .card,.forest .subject{border-radius:12px}.forest .btn{background:linear-gradient(135deg,#15803d,#65a30d)}
+body.lavender{--primary:#7c3aed;--shadow:0 10px 28px rgba(124,58,237,.12)}.lavender header{background:linear-gradient(135deg,var(--panel),rgba(124,58,237,.10))}.lavender .panel,.lavender .card,.lavender .subject{border-radius:22px}.lavender .btn{background:linear-gradient(135deg,#7c3aed,#c026d3)}
+body.studio{--primary:#b45309;--shadow:0 8px 24px rgba(180,83,9,.10)}.studio header{border-bottom:3px solid #d97706}.studio .panel,.studio .card,.studio .subject{border-radius:6px}.studio .btn{background:linear-gradient(135deg,#92400e,#d97706)}
+body.dark.minimal,body.dark.contrast,body.dark.ocean,body.dark.forest,body.dark.lavender,body.dark.studio{--bg:#0d1320}
+/* Responzivni raspored cijelog početnog ekrana i prozora */
+header{min-height:68px;height:auto}header h1{font-size:clamp(16px,4vw,21px);white-space:nowrap}.head{min-width:0}.profile-name{max-width:min(160px,22vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.icon{flex:0 0 auto}main{width:100%;max-width:1080px}.panel,.card,.subject{min-width:0}.metric{font-size:clamp(22px,7vw,29px);overflow-wrap:anywhere}.subject-name{min-width:0;overflow-wrap:anywhere}.subject-head{flex-wrap:wrap}.subject-head .subject-name{min-width:120px}.row,.between,.toolbar,.bulk,.quick,.tabs{flex-wrap:wrap}.between{flex-wrap:wrap}.toolbar{width:100%}.toolbar .search{min-width:min(240px,100%);flex:1 1 260px}.toolbar select{min-width:140px}.toolbar>.btn{flex:0 0 auto}.bulk{flex-wrap:nowrap}.bulk input{min-width:0}.quick button{min-width:52px}.grades{max-width:100%}.grade{max-width:100%;white-space:nowrap}.home-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}.modal{max-width:820px}.modal-head b{overflow-wrap:anywhere}.modal-body{min-width:0}.tabs{flex-wrap:nowrap}.tab{max-width:100%}.switch{gap:12px}.switch span{min-width:0;overflow-wrap:anywhere}.visual{overflow-wrap:anywhere}.toast{max-width:calc(100vw - 24px);text-align:center}
+@media(max-width:760px){header{min-height:62px;padding:8px 10px}.profile-name{display:flex;max-width:calc(100vw - 190px);font-size:12px;padding:7px 9px}main{padding:10px}.grid,.home-grid{grid-template-columns:minmax(0,1fr)}.toolbar{gap:7px}.toolbar .search{flex-basis:100%;order:-1}.toolbar select{flex:1 1 130px}.toolbar>.btn{flex:1 1 130px}.panel{padding:12px}.subject-head{gap:7px}.subject-head .subject-name{flex:1 1 150px}.subject-body{padding:10px}.modal{max-height:92vh;border-radius:14px}.modal-body{padding:12px}.modal-head{padding:12px}.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.quick button{min-width:0;padding:7px 4px}.bulk{flex-wrap:wrap}.bulk input{flex:1 1 160px}.bulk .btn{flex:1 1 100px}.icon{width:40px;height:40px;border-radius:11px;font-size:18px}.head{gap:5px}.row{overflow-wrap:anywhere}}
+@media(max-width:380px){header h1{font-size:16px}.icon{width:38px;height:38px}.head{gap:3px}main{padding:8px}.toolbar select,.toolbar>.btn{flex-basis:100%;max-width:none}.subject-head .subject-name{min-width:100px}.subject-body .row{gap:5px}.btn.tiny{padding:6px}.small{font-size:11px}}
+@media(max-height:520px){header{position:relative}.modal{max-height:94vh}.overlay{align-items:start}}
+header{flex-wrap:wrap;gap:8px}.head{min-width:0;max-width:100%;flex-wrap:wrap}.profile-name.icon{width:auto;height:auto;min-height:44px;max-width:min(42vw,360px);padding:8px 12px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2;font-size:14px}.search span{top:50%;transform:translateY(-50%);line-height:1;pointer-events:none}.search input{padding-left:42px}
+</style>
 </head>
 <body>
+<header><h1>E-dnevnik</h1><div class="head"><button class="icon profile-name" id="profileHead" title="Aktivni profil"></button><button class="icon" id="compass" title="Kompas">🧭</button><button class="icon" id="news" title="Novosti">🔔</button><button class="icon" id="settings" title="Postavke">⚙️</button></div></header>
+<main id="app"></main><div id="overlay"></div>
+<script>
+const OLD='eDnevnikPlus_v21', KEY='eDnevnik_v2';
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
+let S, undo=[], redo=[], edit=false, selected=new Set(), openCards=new Set(), subjectTabs={};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+function esc(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function def(){return {profiles:[{id:uid(),name:'Moj razred',subjects:[]}],current:0,settings:{theme:'light',design:'current',redBorder:true,typeBadge:true,keepCards:true},templates:[],archives:[],lastSection:'stats',version:'2.0'}}
+function migrate(x){
+ x=x&&typeof x==='object'?x:def();
+ // podaci stare Plus aplikacije: racuni kao objekt
+ if(x.racuni&&typeof x.racuni==='object'){
+  const ps=Object.values(x.racuni).map(r=>({id:r.id||uid(),name:r.ime||'Razred',subjects:(r.predmeti||[]).map(p=>({id:p.id||uid(),name:p.naziv||p.name||'Predmet',category:p.kategorija||'Klasični predmet',grades:((p.ocjene||[]).map(v=>typeof v==='number'?{value:v,date:''}:v)),modules:(p.moduli||[]).map(m=>({id:uid(),name:m.naziv||m.name||'Modul',grades:(m.ocjene||[]).map(v=>typeof v==='number'?{value:v,date:''}:v)})),final:p.ručniZakljucak||null,goal:p.ciljanaOcjena||null,open:false}))}));
+  x={profiles:ps.length?ps:[{id:uid(),name:'Moj razred',subjects:[]}],current:Math.max(0,Object.keys(x.racuni||{}).indexOf(x.aktivniRacunId)),settings:{theme:'dark',design:'current',redBorder:true,typeBadge:true,keepCards:true},templates:[],archives:[],lastSection:'stats',version:'2.0'};
+ }
+ if(!Array.isArray(x.profiles)||!x.profiles.length)x.profiles=[{id:uid(),name:'Moj razred',subjects:[]}];
+ x.settings={theme:'light',design:'current',redBorder:true,typeBadge:true,keepCards:true,...(x.settings||{})};x.templates=Array.isArray(x.templates)?x.templates:[];x.archives=Array.isArray(x.archives)?x.archives:[];
+ x.profiles.forEach(p=>{p.id=p.id||uid();p.name=p.name||'Razred';p.subjects=Array.isArray(p.subjects)?p.subjects.map(s=>{s=s&&typeof s==='object'?s:{};s.id=s.id||uid();s.name=s.name||'Predmet';s.category=s.category||'Klasični predmet';s.grades=Array.isArray(s.grades)?s.grades.map(g=>typeof g==='number'?{value:g,date:''}:g&&typeof g==='object'?g:{value:Number(g),date:''}):[];s.modules=Array.isArray(s.modules)?s.modules.map(m=>({id:m.id||uid(),name:m.name||m.naziv||'Modul',grades:Array.isArray(m.grades)?m.grades.map(g=>typeof g==='number'?{value:g,date:''}:g&&typeof g==='object'?g:{value:Number(g),date:''}):[]})):[];s.final=s.final>0?s.final:null;s.goal=s.goal>0?s.goal:null;s.open=!!s.open;return s}):[]});
+ if(!Number.isInteger(x.current)||x.current<0||x.current>=x.profiles.length)x.current=0;x.lastSection=x.lastSection||'stats';return x;
+}
+function load(){let raw=localStorage.getItem(KEY)||localStorage.getItem(OLD);try{S=migrate(raw?JSON.parse(raw):def())}catch(e){S=def()}save(false)}
+function save(head=true){localStorage.setItem(KEY,JSON.stringify(S));try{localStorage.setItem(OLD,JSON.stringify(S))}catch(e){}if(head)renderHead()}
+function profile(){return S.profiles[S.current]}
+function snap(){undo.push(JSON.stringify(S));if(undo.length>40)undo.shift();redo=[]}
+function undoGo(){if(!undo.length)return toast('Nema promjene za poništiti');redo.push(JSON.stringify(S));S=migrate(JSON.parse(undo.pop()));save();render()}
+function redoGo(){if(!redo.length)return toast('Nema promjene za vratiti');undo.push(JSON.stringify(S));S=migrate(JSON.parse(redo.pop()));save();render()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+function avg(a){a=(a||[]).map(v=>typeof v==='number'?v:v&&Number(v.value)).filter(v=>Number.isFinite(v)&&v>=1&&v<=5);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+function subjectAvg(s){if(s.modules&&s.modules.length){const a=s.modules.map(m=>avg(m.grades)).filter(v=>v!=null);return a.length?avg(a):null}return avg(s.grades)}
+function automaticClosing(s){const a=subjectAvg(s);return a==null?'—':String(Math.round(a))}
+function closing(s){return s.final!=null?String(s.final):automaticClosing(s)}
+function applyTheme(){document.body.className=(S.settings.theme==='dark'?'dark ':'')+(S.settings.design!=='current'?S.settings.design:'');$('meta[name="theme-color"]').content=S.settings.theme==='dark'?'#151d2d':'#2563eb'}
+function renderHead(){$('#profileHead').textContent=profile().name;applyTheme()}
+function modal(title,html,size=''){overlay.innerHTML=`<div class="overlay"><div class="modal ${size}"><div class="modal-head"><b>${title}</b><button class="icon" onclick="closeModal()">✕</button></div><div class="modal-body">${html}</div></div></div>`}
+function closeModal(){overlay.innerHTML=''}
 
-    <div class="header">
-        <div class="header-naslov-lijevo">E-dnevnik v2.4 Pro</div>
-        <div class="header-desno-grupa">
-            <div class="ime-trenutnog-racuna" id="glavniNaslovHeader">Učitavanje...</div>
-            <button class="gumb-zupcanik" onclick="togglePostavkeBlok(event)">⚙️</button>
-            <div class="postavke-blok-panel" id="postavkeBlok">
-                <div class="sekcija-box"><div class="sekcija-naslov">👤 Profili</div><div id="popisRacunaBlok"></div>
-                    <div style="margin-top:8px; display:flex; gap:4px;"><input type="text" id="novoImeRacuna" placeholder="Novi profil..." style="padding:5px; margin:0;"><button class="gumb-mini" onclick="kreirajNoviRacun()">+</button></div>
-                </div>
-                <div class="sekcija-box"><div class="sekcija-naslov">Sistem</div><button class="gumb-mini" onclick="obrisiSvePodatkeAplikacije()" style="width:100%; background:#dc3545; color:white; border:none;">⚠️ Reset aplikacije</button></div>
-            </div>
-        </div>
-    </div>
+function render(){renderHead();renderHome()}
+function classAverage(){const vals=profile().subjects.map(subjectAvg).filter(v=>v!=null);return vals.length?avg(vals):null}
+function updateClassAverage(){const el=$('#classAverage');if(el){const value=classAverage();el.textContent=value==null?'—':value.toFixed(2)}}
+function renderHome(){const p=profile(),overall=classAverage();
+ $('#app').innerHTML=`<div class="home-grid"><div class="panel"><div class="muted small">Stvarni prosjek razreda</div><div class="metric" id="classAverage">${overall==null?'—':overall.toFixed(2)}</div></div><div class="panel row between"><div><div class="muted small">Predmeti</div><div class="metric">${p.subjects.length}</div></div><div class="row"><button class="icon" onclick="undoGo()">↩️</button><button class="icon" onclick="redoGo()">↪️</button></div></div></div><button class="btn" style="width:100%;margin:12px 0" onclick="showCertificate()">📜 Generiraj svjedodžbu</button><div class="toolbar"><div class="search"><span>🔍</span><input id="search" placeholder="Traži predmet" oninput="renderSubjects()"></div><select id="sort" onchange="renderSubjects()"><option value="name">Po nazivu</option><option value="grade">Po prosjeku</option><option value="original">Originalni poredak</option></select><select id="filter" onchange="renderSubjects()"><option value="all">Svi predmeti</option><option value="grades">S ocjenama</option><option value="nograde">Bez ocjena</option><option value="noneClosing">Bez zaključene ocjene</option><option value="modular">Modularni</option></select><button class="btn" onclick="newSubject()">＋ Predmet</button></div><div id="subjects"></div>`;renderSubjects()}
+function renderSubjects(){const box=$('#subjects');if(!box)return;updateClassAverage();let list=[...profile().subjects],q=$('#search')?.value.trim().toLowerCase()||'',sort=$('#sort')?.value||'name',filter=$('#filter')?.value||'all';list=list.filter(s=>!q||s.name.toLowerCase().includes(q));list=list.filter(s=>filter==='all'||(filter==='grades'&&subjectAvg(s)!=null)||(filter==='nograde'&&subjectAvg(s)==null)||(filter==='noneClosing'&&s.final==null)||(filter==='modular'&&s.modules?.length));if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'hr'));if(sort==='grade')list.sort((a,b)=>(subjectAvg(b)||-1)-(subjectAvg(a)||-1));box.innerHTML=list.map(card).join('')||'<div class="muted">Nema odgovarajućih predmeta.</div>'}
+function card(s){const av=subjectAvg(s),open=s.open||openCards.has(s.id)||S.settings.keepCards&&s.open,red=S.settings.redBorder&&av!=null&&av<2?' red':'';return `<article class="subject${red}" id="c-${s.id}"><div class="subject-head"><button class="chev" onclick="toggleCard('${s.id}')">${open?'▾':'▸'}</button><div class="subject-name" onclick="toggleCard('${s.id}')">${esc(s.name)} ${S.settings.typeBadge?(s.modules?.length?'<span class="muted small">modularni</span>':''):''}</div><div class="small muted">${av==null?'—':av.toFixed(2)}</div><div class="metric small">${closing(s)}</div></div>${open?cardBody(s):''}</article>`}
+function toggleCard(id){const s=profile().subjects.find(x=>x.id===id);s.open=!s.open;s.open?openCards.add(id):openCards.delete(id);save(false);renderSubjects()}
+ function cardBody(s){
+  const tab=subjectTabs[s.id]||'main';
+  let grades='';
+  if(s.modules?.length){
+   let best=null,b=-1;
+   s.modules.forEach(m=>{const a=avg(m.grades);if(a!=null&&a>b){b=a;best=m.id}});
+   grades=s.modules.map(m=>`<div class="module ${m.id===best?'best':''}">
+    <div class="row between"><b>${esc(m.name)}</b><b>${avg(m.grades)==null?'—':avg(m.grades).toFixed(2)}</b></div>
+    <div class="grades" style="margin:7px 0">${m.grades.map((g,i)=>`<button class="grade ${selected.has(s.id+m.id+i)?'selected':''}" onclick="selectGrade('${s.id}','${m.id}',${i})" title="${esc(g.date||'Datum nije zabilježen')}">${g.value}</button>`).join('')||'<span class="muted small">Nema ocjena</span>'}</div>
+    <div class="quick">${[1,2,3,4,5].map(v=>`<button onclick="addGrade('${s.id}',${v},'${m.id}')">+${v}</button>`).join('')}</div>
+    <div class="row"><button class="btn tiny sec" onclick="renameModule('${s.id}','${m.id}')">Preimenuj</button><button class="btn tiny danger" onclick="deleteModule('${s.id}','${m.id}')">Obriši</button></div>
+   </div>`).join('');
+  }else{
+   grades=`<div class="grades">${s.grades.map((g,i)=>`<button class="grade ${selected.has(s.id+i)?'selected':''}" onclick="selectGrade('${s.id}',null,${i})" title="${esc(g.date||'Datum nije zabilježen')}">${g.value}</button>`).join('')||'<span class="muted small">Nema ocjena</span>'}</div>
+   <div class="quick">${[1,2,3,4,5].map(v=>`<button onclick="addGrade('${s.id}',${v})">+${v}</button>`).join('')}</div>
+   <div class="bulk"><input id="bulk-${s.id}" placeholder="Više ocjena: 5 4 5"><button class="btn sec" onclick="bulk('${s.id}')">Dodaj</button></div>`;
+  }
+  const main=`${grades}${closingControl(s)}<div class="row" style="margin-top:9px;flex-wrap:wrap">
+   <button class="btn tiny sec" onclick="toggleEdit()">${edit?'Završi uređivanje':'Uredi ocjene'}</button>
+   <button class="btn tiny danger ${edit?'':'hidden'}" onclick="deleteSelected('${s.id}')">Obriši odabrano</button>
+   <button class="btn tiny sec" onclick="fixDate('${s.id}')">Datum</button>
+   <button class="icon" title="Poništi" onclick="undoGo()">↩️</button><button class="icon" title="Vrati" onclick="redoGo()">↪️</button>
+  </div>`;
+  const extra=`<div class="card" style="margin-bottom:10px"><b>Što su moduli?</b><p class="small muted">Moduli su zasebne cjeline unutar predmeta. Svaki modul ima vlastite ocjene i prosjek; prosjeci svih modula čine prosjek cijelog predmeta.</p></div>${goalText(s)}
+  <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn tiny sec" onclick="goalDialog('${s.id}')">🎯 Cilj (A/B/C)</button><button class="btn tiny sec" onclick="addModule('${s.id}')">＋ Dodaj module</button></div>
+  <h3>Moduli</h3>${s.modules?.length?s.modules.map(m=>`<div class="module"><div class="row between"><b>${esc(m.name)}</b><span class="small muted">${avg(m.grades)==null?'—':avg(m.grades).toFixed(2)}</span></div><div class="row" style="margin-top:7px"><button class="btn tiny sec" onclick="renameModule('${s.id}','${m.id}')">Preimenuj</button><button class="btn tiny danger" onclick="deleteModule('${s.id}','${m.id}')">Obriši</button></div></div>`).join(''):'<p class="muted small">Ovo je klasični predmet. Modul možeš dodati ako želiš zasebne cjeline.</p>'}
+  <h3>Rad s predmetom</h3><div class="row" style="flex-wrap:wrap"><button class="btn tiny sec" onclick="renameSubject('${s.id}')">Preimenuj</button><button class="btn tiny sec" onclick="move('${s.id}',-1)">↑ Gore</button><button class="btn tiny sec" onclick="move('${s.id}',1)">↓ Dolje</button><button class="btn tiny sec" onclick="topBottom('${s.id}',true)">Na vrh</button><button class="btn tiny sec" onclick="topBottom('${s.id}',false)">Na dno</button><button class="btn tiny sec" onclick="copyDialog('${s.id}',false)">Kopiraj</button><button class="btn tiny danger" onclick="deleteSubject('${s.id}')">Obriši</button></div>
+  <div class="row" style="margin-top:10px"><button class="icon" title="Poništi" onclick="undoGo()">↩️</button><button class="icon" title="Vrati" onclick="redoGo()">↪️</button></div>`;
+  return `<div class="subject-body"><div class="tabs"><button class="tab ${tab==='main'?'active':''}" onclick="subjectTab('${s.id}','main')">Glavni</button><button class="tab ${tab==='extra'?'active':''}" onclick="subjectTab('${s.id}','extra')">Dodatni</button></div><div style="margin-top:10px">${tab==='main'?main:extra}</div></div>`;
+ }
+ function subjectTab(id,tab){subjectTabs[id]=tab;renderSubjects()}
+function closingControl(s){return `<div class="card" style="margin-top:9px"><div class="row between"><b>Zaključna ocjena</b><span class="small muted">${s.final==null?'Automatska':'Ručno zaključena'}</span></div><div class="field" style="margin-bottom:4px"><label for="final-${s.id}">Odaberi način ili ocjenu 1–5</label><select id="final-${s.id}" onchange="setFinal('${s.id}',this.value)"><option value="" ${s.final==null?'selected':''}>Automatski (prosjek)</option>${[1,2,3,4,5].map(v=>`<option value="${v}" ${Number(s.final)===v?'selected':''}>Ručno zaključiti: ${v}</option>`).join('')}</select></div><div class="small muted">Automatski iz prosjeka predmeta/modula: <b>${automaticClosing(s)}</b></div></div>`}
+function setFinal(id,value){const s=profile().subjects.find(x=>x.id===id),next=value===''?null:Number(value);if(s.final===next)return;snap();s.final=next;save(false);renderSubjects()}
+function addGrade(id,v,mid=null){snap();const s=profile().subjects.find(x=>x.id===id),g={value:v,date:new Date().toISOString().slice(0,10)};if(mid){const m=s.modules.find(x=>x.id===mid);m.grades.push(g)}else s.grades.push(g);save();renderSubjects()}
+function bulk(id){const parts=$('#bulk-'+id).value.split(/[\s,]+/).map(Number).filter(v=>v>=1&&v<=5);if(!parts.length)return toast('Upiši ocjene od 1 do 5');const s=profile().subjects.find(x=>x.id===id);if(s.modules?.length){modal('Odaberi modul',`<div class="grid">${s.modules.map(m=>`<button class="card" onclick="bulkModule('${id}','${m.id}',${JSON.stringify(parts)})"><b>${esc(m.name)}</b></button>`).join('')}</div>`)}else{snap();parts.forEach(v=>s.grades.push({value:v,date:new Date().toISOString().slice(0,10)}));save();renderSubjects()}}
+function bulkModule(sid,mid,parts){closeModal();snap();const m=profile().subjects.find(x=>x.id===sid).modules.find(x=>x.id===mid);parts.forEach(v=>m.grades.push({value:v,date:new Date().toISOString().slice(0,10)}));save();renderSubjects()}
+function selectGrade(sid,mid,i){selected.add(sid+(mid||'')+i);edit=true;renderSubjects()}function toggleEdit(){edit=!edit;if(!edit)selected.clear();renderSubjects()}function deleteSelected(sid){snap();const s=profile().subjects.find(x=>x.id===sid);s.grades=s.grades.filter((g,i)=>!selected.has(sid+i));s.modules?.forEach(m=>m.grades=m.grades.filter((g,i)=>!selected.has(sid+m.id+i)));selected.clear();edit=false;save();renderSubjects()}
+function fixDate(id){const s=profile().subjects.find(x=>x.id===id);modal('Ispravi datum zadnje ocjene',`<div class="field"><label>Datum</label><input type="date" id="dateFix" value="${new Date().toISOString().slice(0,10)}"></div><button class="btn" onclick="applyDate('${id}')">Spremi datum</button>`,'small')}
+function applyDate(id){const date=$('#dateFix').value,s=profile().subjects.find(x=>x.id===id);let g=s.grades.at(-1);if(!g&&s.modules?.length){for(const m of s.modules)if(m.grades.length)g=m.grades.at(-1)}if(!g)return toast('Nema ocjene za ispraviti');snap();g.date=date;save();closeModal();renderSubjects()}
+function goalText(s){if(!s.goal)return '<div class="muted small" style="margin-top:8px">Nema postavljenog cilja.</div>';const av=subjectAvg(s),grades=s.modules?.length?s.modules.flatMap(m=>m.grades||[]):s.grades||[],reserve=grades.filter(g=>Number(g.value)>=s.goal).length,threshold=s.goal-.5,count=grades.length,currentSum=(av==null?0:av*count);if(av!=null&&av>=threshold)return `<div class="card" style="margin-top:9px"><b>🎯 Cilj ${s.goal}</b><div class="small muted">Trenutni prosjek: ${av.toFixed(2)} · Sigurnosna rezerva: ${reserve}<br>Cilj je već ostvaren prema trenutnom prosjeku.</div></div>`;const needed=n=>threshold*(count+n)-currentSum,rounds=(x)=>Math.max(1,Math.ceil(x-1e-9)),aCount=rounds((threshold*count-currentSum)/(5-threshold)),bCount=Math.max(2,rounds((threshold*count-currentSum+1)/(5-threshold))),bRequired=needed(bCount),bFours=Math.min(bCount-1,Math.floor(5*bCount-bRequired+1e-9)),cCount=Math.max(3,rounds((threshold*count-currentSum+3)/(5-threshold))),cTotal=Math.max(2*cCount+3,Math.ceil(needed(cCount)-1e-9)),options=[{name:'Opcija A',desc:'Samo petice',grades:aCount<=10000?`${aCount} × 5`:null},{name:'Opcija B',desc:'Kombinacija četvorki i petica',grades:bCount<=10000&&bFours>=1?`${bFours} × 4, ${bCount-bFours} × 5`:null},{name:'Opcija C',desc:'Miks ocjena (realističnija kombinacija)',grades:cCount<=10000&&cTotal<=5*cCount-3?gradeMix(cCount,cTotal):null}];return `<div class="card" style="margin-top:9px"><b>🎯 Cilj ${s.goal}</b><div class="small muted">Trenutni prosjek: ${av==null?'—':av.toFixed(2)} · Sigurnosna rezerva: ${reserve}<br>Kombinacije za prosjek najmanje ${threshold.toFixed(1)} (za zaključnu ${s.goal}):</div>${options.map(o=>`<div class="switch"><span><b>${o.name}</b><br><span class="small muted">${o.desc}</span></span><b class="small">${o.grades||'Nije moguće prikazati izvedivu kombinaciju.'}</b></div>`).join('')}</div>`}
+function gradeMix(n,total){for(let a=2;a<=3;a++)for(let b=a+1;b<=4;b++)for(let c=b+1;c<=5;c++){const base=a+b+c+2*(n-3),max=a+b+c+5*(n-3);if(total<base||total>max)continue;const grades=[a,b,c,...Array(n-3).fill(2)];let extra=total-base;for(let i=3;i<grades.length&&extra>0;i++){const add=Math.min(3,extra);grades[i]+=add;extra-=add}return [2,3,4,5].map(v=>{const amount=grades.filter(g=>g===v).length;return amount?`${amount} × ${v}`:null}).filter(Boolean).join(', ')}return null}
+function goalDialog(id){const s=profile().subjects.find(x=>x.id===id);modal('Pametni cilj',`<div class="field"><label>Željeni cilj</label><select id="goal"><option value="2">Dovoljan (2)</option><option value="3">Dobar (3)</option><option value="4">Vrlo dobar (4)</option><option value="5">Odličan (5)</option></select></div><button class="btn" onclick="saveGoal('${id}')">Spremi cilj</button>`,'small')}
+function saveGoal(id){snap();profile().subjects.find(x=>x.id===id).goal=Number($('#goal').value);save();closeModal();renderSubjects()}
+function newSubject(){modal('Novi predmet',`<div class="field"><label>Naziv</label><input id="subjectName" placeholder="Npr. Hrvatski jezik"></div><div class="row"><button class="btn" onclick="createSubject(false)">Dodaj klasični</button><button class="btn sec" onclick="createSubject(true)">Dodaj modularni</button></div>`,'small')}
+function createSubject(mod){
+ const name=$('#subjectName').value.trim();if(!name)return toast('Upiši naziv predmeta');
+ let count=0;
+ if(mod){
+  count=Number(prompt('Koliko modula ima predmet?\nModuli su zasebne cjeline; njihovi prosjeci čine prosjek predmeta.',3));
+  if(!Number.isInteger(count)||count<1||count>30)return toast('Unesi cijeli broj modula od 1 do 30');
+ }
+ snap();
+ const modules=mod?Array.from({length:count},(_,i)=>({id:uid(),name:'Modul '+(i+1),grades:[]})):[];
+ profile().subjects.push({id:uid(),name,category:mod?'Modularni predmet':'Klasični predmet',grades:[],modules,final:null,goal:null,open:true});
+ save();closeModal();render();
+}
+function renameSubject(id){const s=profile().subjects.find(x=>x.id===id);modal('Preimenuj predmet',`<div class="field"><label>Novi naziv</label><input id="rnSubject" value="${esc(s.name)}"></div><button class="btn" onclick="applySubjectName('${id}')">Spremi</button>`,'small')}
+function applySubjectName(id){const v=$('#rnSubject').value.trim();if(!v)return;snap();profile().subjects.find(x=>x.id===id).name=v;save();closeModal();renderSubjects()}
+function move(id,d){const a=profile().subjects,i=a.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=a.length)return;snap();a.splice(j,0,a.splice(i,1)[0]);save();renderSubjects()}
+function addModule(id){
+ const count=Number(prompt('Koliko novih modula želiš dodati?\nModuli su zasebne cjeline; njihovi prosjeci čine prosjek predmeta.',1));
+ if(!Number.isInteger(count)||count<1||count>30)return toast('Unesi cijeli broj modula od 1 do 30');
+ snap();
+ const s=profile().subjects.find(x=>x.id===id);s.modules=s.modules||[];s.category='Modularni predmet';
+ for(let i=0;i<count;i++)s.modules.push({id:uid(),name:'Modul '+(s.modules.length+1),grades:[]});
+ save();renderSubjects();
+}
+function renameModule(sid,mid){const s=profile().subjects.find(x=>x.id===sid),m=s.modules.find(x=>x.id===mid);modal('Preimenuj modul',`<div class="field"><label>Novi naziv</label><input id="rnModule" value="${esc(m.name)}"></div><button class="btn" onclick="applyModuleName('${sid}','${mid}')">Spremi</button>`,'small')}
+function applyModuleName(sid,mid){const v=$('#rnModule').value.trim();if(!v)return;snap();profile().subjects.find(x=>x.id===sid).modules.find(x=>x.id===mid).name=v;save();closeModal();renderSubjects()}
+function deleteModule(sid,mid){if(!confirm('Obrisati modul i njegove ocjene?'))return;snap();const s=profile().subjects.find(x=>x.id===sid);s.modules=s.modules.filter(m=>m.id!==mid);save();renderSubjects()}
+function subjectMore(id){modal('Rad s predmetom',`<div class="grid"><button class="card" onclick="copyDialog('${id}',false)">Kopiraj bez ocjena</button><button class="card" onclick="copyDialog('${id}',true)">Kopiraj s ocjenama</button><button class="card" onclick="topBottom('${id}',true)">Na vrh</button><button class="card" onclick="topBottom('${id}',false)">Na dno</button><button class="card" onclick="deleteSubject('${id}')" style="color:var(--danger)">Obriši predmet</button></div>`)}
+function copyDialog(id,grades){modal('Odaberi razred',`<div class="grid">${S.profiles.map(p=>`<button class="card" onclick="copySubject('${id}','${p.id}',${grades})">${esc(p.name)}</button>`).join('')}</div>`)}
+function copySubject(id,pid,grades){snap();const s=profile().subjects.find(x=>x.id===id),c=JSON.parse(JSON.stringify(s)),t=S.profiles.find(p=>p.id===pid);c.id=uid();c.open=false;if(!grades){c.grades=[];c.modules.forEach(m=>m.grades=[])}c.modules.forEach(m=>m.id=uid());t.subjects.push(c);save();closeModal();render();toast('Predmet kopiran')}
+function topBottom(id,top){const a=profile().subjects,i=a.findIndex(s=>s.id===id);snap();if(top&&i)a.unshift(a.splice(i,1)[0]);if(!top&&i<a.length-1)a.push(a.splice(i,1)[0]);save();closeModal();renderSubjects()}
+function deleteSubject(id){if(!confirm('Obrisati predmet i sve ocjene?'))return;snap();profile().subjects=profile().subjects.filter(s=>s.id!==id);save();closeModal();render()}
 
-    <div class="modal-overlay" id="modalPrviRacun">
-        <div class="modal-sadrzaj" style="text-align: center;">
-            <h3>Dobrodošao u E-dnevnik Plus</h3>
-            <input type="text" id="prviRacunIme" placeholder="Unesi svoje ime..." style="text-align:center;">
-            <button class="gumb-primarni" onclick="potvrdiPrviRacun()">Započni</button>
-        </div>
-    </div>
+function openCompass(section){S.lastSection=section||S.lastSection||'stats';modal('Kompas',`<div class="tabs"><button class="tab" data-tab="stats" onclick="sectionGo('stats')">📊 Statistike</button><button class="tab" data-tab="templates" onclick="sectionGo('templates')">📥 Predlošci i uvoz</button><button class="tab" data-tab="archive" onclick="sectionGo('archive')">🗂️ Arhiva svjedodžbi</button><button class="tab" data-tab="help" onclick="sectionGo('help')">📖 Uputstva</button></div><div id="compassContent"></div>`);sectionGo(S.lastSection)}
+function sectionGo(name){S.lastSection=name;save(false);$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));const b=$('#compassContent');if(name==='stats')stats(b);if(name==='templates')templates(b);if(name==='archive')archive(b);if(name==='help')help(b)}
+function stats(b){const p=profile(),data=p.subjects.map(s=>({s,a:subjectAvg(s)})).filter(x=>x.a!=null),grades=p.subjects.flatMap(s=>s.modules?.length?s.modules.flatMap(m=>m.grades):s.grades),counts=[1,2,3,4,5].map(v=>grades.filter(g=>g.value===v).length),avgp=data.length?avg(data.map(x=>x.a)):null,sorted=[...data].sort((a,b)=>b.a-a.a);const monthly={};grades.forEach(g=>{const k=(g.date||new Date().toISOString().slice(0,10)).slice(0,7);monthly[k]=(monthly[k]||0)+1});b.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="muted small">Prosjek razreda</div><div class="metric">${avgp==null?'—':avgp.toFixed(2)}</div></div><div class="card"><div class="muted small">Najbolji predmet</div><b>${sorted[0]?esc(sorted[0].s.name):'—'}</b></div><div class="card"><div class="muted small">Ukupno ocjena</div><div class="metric">${grades.length}</div></div></div><div class="home-grid" style="margin-top:12px"><div class="card"><h3>Predmeti i moduli</h3>${data.map(x=>`<div class="switch" style="cursor:pointer" onclick="closeModal();toggleCard('${x.s.id}')"><span>${esc(x.s.name)}</span><b>${x.a.toFixed(2)}</b></div>`).join('')||'<p class="muted">Nema ocijenjenih predmeta.</p>'}</div><div class="card"><h3>Udio ocjena</h3>${counts.map((n,i)=>`<div class="row"><span style="width:18px">${i+1}</span><div class="bar" style="flex:1"><i style="width:${grades.length?n/grades.length*100:0}%"></i></div><b>${n}</b></div>`).join('')}<h3>Po mjesecima</h3>${Object.keys(monthly).sort().map(k=>`<div class="switch"><span>${k}</span><b>${monthly[k]}</b></div>`).join('')||'<p class="muted">Nema zabilježenih datuma.</p>'}</div></div><div class="card" style="margin-top:12px"><h3>Razredi i ukupno</h3>${S.profiles.map(p=>{const a=p.subjects.map(subjectAvg).filter(v=>v!=null);return `<div class="switch"><span>${esc(p.name)}</span><b>${a.length?avg(a).toFixed(2):'Bez ocjena'}</b></div>`}).join('')}<div class="switch"><span>Prosjek svih razreda</span><b>${allAvg()}</b></div><div class="switch"><span>Ukupna prolaznost</span><b>${pass()}%</b></div></div><button class="btn sec" style="margin-top:12px" onclick="copyStats()">📋 Kopiraj sažetak</button>`}
+function allAvg(){const a=[];S.profiles.forEach(p=>p.subjects.forEach(s=>{const v=subjectAvg(s);if(v!=null)a.push(v)}));return a.length?avg(a).toFixed(2):'—'}
+function pass(){const a=[];S.profiles.forEach(p=>p.subjects.forEach(s=>{const v=subjectAvg(s);if(v!=null)a.push(v)}));return a.length?Math.round(a.filter(v=>v>=2).length/a.length*100):0}
+function copyStats(){const text=`Statistika – ${profile().name}\nProsjek razreda: ${allAvg()}\nUkupna prolaznost: ${pass()}%`;navigator.clipboard?.writeText(text);toast('Sažetak kopiran')}
 
-    <div class="modal-overlay" id="svjedodzbaModal">
-        <div class="modal-sadrzaj modal-svjedodzba-sadrzaj">
-            <div class="svjedodzba-jednostavna">
-                <div class="svj-naslov-jednostavan">Pregled Svjedodžbe</div>
-                <div style="text-align:center; font-size:14px; margin-bottom:10px;">Učenik/ca: <b id="svjImeUcenika">-</b></div>
-                <hr style="border-color:var(--border-boja);">
-                <div class="svj-lista-predmeta" id="svjListaKontejner"></div>
-                <hr style="border-color:var(--border-boja);">
-                <div style="margin-top:10px; font-weight:bold; font-size:15px; text-align:center;">
-                    Ukupni uspjeh razreda: <span id="svjZakljucniUspjeh" style="color:var(--accent-boja);">-</span>
-                </div>
-            </div>
-            <button class="gumb-primarni" style="margin-top:15px;" onclick="zatvoriModal('svjedodzbaModal')">Zatvori</button>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="templateModal">
-        <div class="modal-sadrzaj" style="text-align:center;">
-            <h3>Odaberi razinu škole</h3>
-            <p style="font-size:13px; color:var(--tekst-svijetli); margin-bottom:15px;">Prebaci na novi template (prethodni predmeti bit će zamijenjeni):</p>
-            
-            <button class="gumb-primarni" style="margin-bottom:10px; background:#22c55e;" onclick="ucitajTemplateSkole('osnovna')">🎒 Prebaci na Osnovnu školu</button>
-            <button class="gumb-primarni" style="margin-bottom:20px; background:#0284c7;" onclick="ucitajTemplateSkole('srednja')">🏛️ Prebaci na Srednju školu</button>
-            
-            <div class="sekcija-box" style="text-align:left;">
-                <div class="sekcija-naslov">Dodaj jezike:</div>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
-                    <button class="gumb-mini" onclick="dodajSpecificniPredmet('Engleski jezik')">+ Engleski jezik</button>
-                    <button class="gumb-mini" onclick="dodajSpecificniPredmet('Njemački jezik')">+ Njemački jezik</button>
-                    <button class="gumb-mini" onclick="dodajSpecificniPredmet('Talijanski jezik')">+ Talijanski jezik</button>
-                    <button class="gumb-mini" onclick="dodajSpecificniPredmet('Latinski jezik')">+ Latinski jezik</button>
-                </div>
-            </div>
-            
-            <button class="gumb-mini" style="margin-top:15px; width:100%;" onclick="zatvoriModal('templateModal')">Završi i zatvori</button>
-        </div>
-    </div>
-
-    <div class="container">
-        <div class="glavni-prosjek-box">
-            <span style="font-size:11px; font-weight:bold; letter-spacing:1px; color:var(--tekst-svijetli);">TRENUTNI + SIMULIRANI PROSJEK</span>
-            <div class="glavni-prosjek-iznos" id="ukupniGlavniProsjek">0.00</div>
-            <div class="roast-poruka" id="roastZon">"Učitaj predmete i provjeri ocjene!"</div>
-        </div>
-        
-        <button class="gumb-primarni" style="background:linear-gradient(135deg, #8e24aa 0%, #6a1b9a 100%); margin-bottom:15px;" onclick="generirajAutenticnuSvjedodzbu()">📜 Generiraj Svjedodžbu</button>
-
-        <div class="sort-bar">
-            <button id="sortGumbStandardno" class="aktivni-sort" onclick="postaviNacinSortiranja('standardno')">📋 Standardno</button>
-            <button id="sortGumbNizi" onclick="postaviNacinSortiranja('nizi')">📉 Najniži</button>
-            <button id="sortGumbVisi" onclick="postaviNacinSortiranja('visi')">📈 Najviši</button>
-        </div>
-
-        <div style="display:flex; gap:10px; margin-bottom:15px;">
-            <button class="gumb-mini" style="flex:1; padding:10px; font-weight:bold; border-color:#22c55e; color:#22c55e;" onclick="otvoriModal('templateModal')">📋 Odaberi Template Škole</button>
-            <button class="gumb-mini" style="flex:1; padding:10px; font-weight:bold; border-color:#38bdf8; color:#38bdf8;" onclick="toggleUnosPredmeta()">+ Novi Predmet</button>
-        </div>
-
-        <div id="builtInUnos" style="display:none; background:var(--kartica-bg); padding:15px; border-radius:12px; border:1px solid var(--border-boja); margin-bottom:15px;">
-            <input type="text" id="imePredmeta" placeholder="Ime predmeta...">
-            <select id="kategorijaPredmeta" onchange="provjeriPrikazBrojaModula()">
-                <option value="Klasični predmet">📚 Klasični predmet</option>
-                <option value="Modularni predmet">⚙️ Modularni predmet</option>
-            </select>
-            <div id="modularniBrojacOkvir" style="display:none;">
-                <input type="number" id="brojModulaInput" placeholder="Broj modula (redova)..." min="1" max="10" value="2">
-            </div>
-            <button class="gumb-primarni" onclick="dodajNoviPredmet()">Spremi</button>
-        </div>
-
-        <div id="listaPredmeta"></div>
-    </div>
-
-    <script>
-        let aplikacijaPodaci = JSON.parse(localStorage.getItem("eDnevnikPlus_v21")) || null;
-        let trenutanNacinSorta = "standardno";
-        let simuliraneOcjene = {}; 
-
-        window.onload = function() { 
-            if (!aplikacijaPodaci || !aplikacijaPodaci.racuni || !aplikacijaPodaci.aktivniRacunId) {
-                document.getElementById("modalPrviRacun").style.display = "block"; 
-            } else { 
-                pokreniAplikaciju(); 
-            } 
-        };
-
-        function potvrdiPrviRacun() {
-            let ime = document.getElementById("prviRacunIme").value.trim() || "Profil";
-            aplikacijaPodaci = { aktivniRacunId: "r1", racuni: { "r1": { id: "r1", ime: ime, predmeti: [] } } };
-            spremiSveUMemoriju(); document.getElementById("modalPrviRacun").style.display = "none"; pokreniAplikaciju();
-        }
-
-        function pokreniAplikaciju() { prikaziPredmete(); azurirajPrikazPostavkiBlok(); }
-        function dohvatiAktivniRacun() { return aplikacijaPodaci.racuni[aplikacijaPodaci.aktivniRacunId]; }
-        function dohvatiTrenutnePredmete() { return dohvatiAktivniRacun().predmeti || []; }
-        function spremiSveUMemoriju() { localStorage.setItem("eDnevnikPlus_v21", JSON.stringify(aplikacijaPodaci)); }
-        function togglePostavkeBlok(e) { e.stopPropagation(); let p = document.getElementById("postavkeBlok"); p.style.display = p.style.display === "block" ? "none" : "block"; }
-        function otvoriModal(id) { document.getElementById(id).style.display = "block"; }
-        function zatvoriModal(id) { document.getElementById(id).style.display = "none"; }
-        function toggleUnosPredmeta() { let x = document.getElementById("builtInUnos"); x.style.display = x.style.display === "block" ? "none" : "block"; }
-        
-        function postaviNacinSortiranja(tip) { 
-            trenutanNacinSorta = tip; 
-            document.getElementById("sortGumbStandardno").classList.remove("aktivni-sort");
-            document.getElementById("sortGumbNizi").classList.remove("aktivni-sort");
-            document.getElementById("sortGumbVisi").classList.remove("aktivni-sort");
-
-            if(tip === 'standardno') document.getElementById("sortGumbStandardno").classList.add("aktivni-sort");
-            if(tip === 'nizi') document.getElementById("sortGumbNizi").classList.add("aktivni-sort");
-            if(tip === 'visi') document.getElementById("sortGumbVisi").classList.add("aktivni-sort");
-
-            prikaziPredmete(); 
-        }
-
-        function provjeriPrikazBrojaModula() {
-            let kat = document.getElementById("kategorijaPredmeta").value;
-            document.getElementById("modularniBrojacOkvir").style.display = (kat === "Modularni predmet") ? "block" : "none";
-        }
-
-        function izracunajStatistikuPredmeta(p) {
-            let pr = 0;
-            let zak = 0;
-
-            if(p.kategorija === "Modularni predmet") {
-                let zbrojModulProsjeka = 0;
-                let brojAktivnihModula = 0;
-                
-                if(p.moduli && p.moduli.length > 0) {
-                    p.moduli.forEach((m, mIdx) => {
-                        let oSve = [...(m.ocjene || []), ...(simuliraneOcjene[`${p.id}_m_${mIdx}`] || [])];
-                        if(oSve.length > 0) {
-                            let mProsjek = oSve.reduce((a,b)=>a+b,0) / oSve.length;
-                            zbrojModulProsjeka += mProsjek;
-                            brojAktivnihModula++;
-                        }
-                    });
-                }
-
-                pr = brojAktivnihModula > 0 ? (zbrojModulProsjeka / brojAktivnihModula) : 0;
-                zak = p.ručniZakljucak > 0 ? p.ručniZakljucak : Math.round(pr);
-            } else {
-                let oSve = [...(p.ocjene || []), ...(simuliraneOcjene[p.id] || [])];
-                pr = oSve.length > 0 ? oSve.reduce((a,b)=>a+b,0)/oSve.length : 0;
-                zak = p.ručniZakljucak > 0 ? p.ručniZakljucak : Math.round(pr);
-            }
-
-            return { pr, zak };
-        }
-
-        function generirajAutenticnuSvjedodzbu() {
-            let predmeti = dohvatiTrenutnePredmete();
-            document.getElementById("svjImeUcenika").innerText = dohvatiAktivniRacun().ime;
-            let kont = document.getElementById("svjListaKontejner"); kont.innerHTML = "";
-            let zbroj = 0, broj = 0;
-
-            predmeti.forEach(p => {
-                let stat = izracunajStatistikuPredmeta(p);
-                if(stat.zak > 0) { zbroj += stat.zak; broj++; }
-                kont.innerHTML += `<div class="svj-red-jednostavan"><span>${p.naziv}</span><b>${stat.zak || '-'}</b></div>`;
-            });
-
-            let konProsjek = broj > 0 ? (zbroj / broj) : 0;
-            document.getElementById("svjZakljucniUspjeh").innerText = konProsjek.toFixed(2);
-            otvoriModal("svjedodzbaModal");
-        }
-
-        function ucitajTemplateSkole(tip) {
-            let predmetiZaUbaciti = [];
-            if(tip === 'osnovna') {
-                predmetiZaUbaciti = ["Hrvatski jezik", "Likovna kultura", "Glazbena kultura", "Matematika", "Priroda", "Biologija", "Kemija", "Fizika", "Povijest", "Geografija", "Tehnička kultura", "Tjelesna i zdravstvena kultura", "Informatika"];
-            } else if(tip === 'srednja') {
-                predmetiZaUbaciti = ["Hrvatski jezik", "Povijest", "Geografija", "Matematika", "Fizika", "Kemija", "Biologija", "Tjelesna i zdravstvena kultura", "Računalstvo/Informatika", "Politika i gospodarstvo"];
-            }
-            
-            let r = dohvatiAktivniRacun();
-            r.predmeti = []; // Potpuno pražnjenje starih predmeta kako bi se učitao novi čisti template!
-            simuliraneOcjene = {}; // Čišćenje starih simulacija da se ne zblesira
-
-            predmetiZaUbaciti.forEach(n => { 
-                r.predmeti.push({ id: Date.now() + Math.random(), naziv: n, kategorija: "Klasični predmet", ocjene: [], moduli: [], ručniZakljucak: 0, ciljanaOcjena: 0 }); 
-            });
-            
-            spremiSveUMemoriju(); prikaziPredmete();
-            alert("Uspješno prebačeno na novi predložak škole!");
-        }
-
-        function dodajSpecificniPredmet(naziv) {
-            let tren = dohvatiTrenutnePredmete();
-            if(!tren.some(x => x.naziv.toLowerCase() === naziv.toLowerCase())) {
-                tren.push({ id: Date.now() + Math.random(), naziv: naziv, kategorija: "Klasični predmet", ocjene: [], moduli: [], ručniZakljucak: 0, ciljanaOcjena: 0 });
-                spremiSveUMemoriju(); prikaziPredmete();
-            } else { alert("Ovaj jezik je već dodan."); }
-        }
-
-        function kreirajNoviRacun() {
-            let ime = document.getElementById("novoImeRacuna").value.trim(); if(!ime) return;
-            let nid = "r_" + Date.now(); aplikacijaPodaci.racuni[nid] = { id: nid, ime: ime, predmeti: [] };
-            aplikacijaPodaci.aktivniRacunId = nid; document.getElementById("novoImeRacuna").value = ""; spremiSveUMemoriju(); azurirajPrikazPostavkiBlok(); prikaziPredmete();
-        }
-        function prebaciNaRacun(id) { aplikacijaPodaci.aktivniRacunId = id; simuliraneOcjene = {}; spremiSveUMemoriju(); azurirajPrikazPostavkiBlok(); prikaziPredmete(); }
-        
-        function azurirajPrikazPostavkiBlok() {
-            let r = dohvatiAktivniRacun(); document.getElementById("glavniNaslovHeader").innerText = r.ime.toUpperCase();
-            let kont = document.getElementById("popisRacunaBlok"); if(!kont) return; kont.innerHTML = "";
-            Object.keys(aplikacijaPodaci.racuni).forEach(id => {
-                let akt = id === aplikacijaPodaci.aktivniRacunId;
-                kont.innerHTML += `<div style="padding:4px 0; cursor:pointer; font-weight:${akt?'bold':'normal'};" onclick="prebaciNaRacun('${id}')">${aplikacijaPodaci.racuni[id].ime}</div>`;
-            });
-        }
-
-        function dnoKalkulacijaCilja(sveOcjene, cilj) {
-            if (!cilj || cilj <= 1) return "Bez cilja";
-            let pr = sveOcjene.length > 0 ? sveOcjene.reduce((a,b)=>a+b,0)/sveOcjene.length : 0;
-            let zak = Math.round(pr);
-            if (sveOcjene.length > 0 && zak >= cilj) return "🎯 Cilj ostvaren!";
-            let prag = cilj - 0.5; let privremene = [...sveOcjene]; let brojacPetica = 0;
-            while ((privremene.reduce((a,b)=>a+b,0)/privremene.length) < prag && brojacPetica < 15) { privremene.push(5); brojacPetica++; }
-            return `⚠️ Treba još petica (5): <b>${brojacPetica}</b>`;
-        }
-
-        function dodajNoviPredmet() {
-            let ime = document.getElementById("imePredmeta").value.trim(); if(!ime) return;
-            let kat = document.getElementById("kategorijaPredmeta").value;
-            let noviPredmet = { id: Date.now(), naziv: ime, kategorija: kat, ocjene: [], moduli: [], ručniZakljucak: 0, ciljanaOcjena: 0 };
-            
-            if(kat === "Modularni predmet") {
-                let brojModula = parseInt(document.getElementById("brojModulaInput").value) || 2;
-                for(let i=1; i<=brojModula; i++) {
-                    noviPredmet.moduli.push({ naziv: `Modul ${i}`, ocjene: [] });
-                }
-            }
-            
-            dohvatiTrenutnePredmete().push(noviPredmet);
-            spremiSveUMemoriju(); document.getElementById("imePredmeta").value = ""; toggleUnosPredmeta(); prikaziPredmete();
-        }
-
-        function ubaciBrzuOcenu(pId, val, mIdx = null) { 
-            let p = dohvatiTrenutnePredmete().find(x => x.id == pId); 
-            if(p) { 
-                if(mIdx !== null) p.moduli[mIdx].ocjene.push(val); else p.ocjene.push(val);
-                spremiSveUMemoriju(); prikaziPredmete(); 
-            } 
-        }
-        function simulirajOcjenu(pId, val, mIdx = null) { 
-            let kljuc = mIdx !== null ? `${pId}_m_${mIdx}` : pId;
-            if(!simuliraneOcjene[kljuc]) simuliraneOcjene[kljuc] = []; 
-            simuliraneOcjene[kljuc].push(val); prikaziPredmete(); 
-        }
-        function ocistiSimulaciju(pId, mIdx = null) { 
-            let kljuc = mIdx !== null ? `${pId}_m_${mIdx}` : pId;
-            simuliraneOcjene[kljuc] = []; prikaziPredmete(); 
-        }
-        function obrisiKliknutuOcenu(pId, oIdx, mIdx = null) { 
-            let p = dohvatiTrenutnePredmete().find(x => x.id == pId); 
-            if(p && confirm("Ukloni ocjenu?")) { 
-                if(mIdx !== null) p.moduli[mIdx].ocjene.splice(oIdx, 1); else p.ocjene.splice(oIdx, 1);
-                spremiSveUMemoriju(); prikaziPredmete(); 
-            } 
-        }
-        
-        function promijeniZakljucnuOcenu(pId, val) { let p = dohvatiTrenutnePredmete().find(x => x.id == pId); if(p) { p.ručniZakljucak = parseInt(val); spremiSveUMemoriju(); prikaziPredmete(); } }
-        function postaviCiljNaPredmet(pId, val) { let p = dohvatiTrenutnePredmete().find(x => x.id == pId); if(p) { p.ciljanaOcjena = parseInt(val); spremiSveUMemoriju(); prikaziPredmete(); } }
-        function toggleSadrzajKartice(id) { let panel = document.getElementById(`unutarnji-sadrzaj-${id}`); panel.style.display = panel.style.display === "block" ? "none" : "block"; }
-        function obrisiPredmet(id) { if(confirm("Ukloni predmet?")) { let r = dohvatiAktivniRacun(); r.predmeti = r.predmeti.filter(x=>x.id != id); spremiSveUMemoriju(); prikaziPredmete(); } }
-        function obrisiSvePodatkeAplikacije() { if(confirm("Reset aplikacije?")) { localStorage.clear(); location.reload(); } }
-
-        function prikaziPredmete() {
-            let listaDiv = document.getElementById("listaPredmeta"); if(!listaDiv) return; listaDiv.innerHTML = "";
-            let predmeti = dohvatiTrenutnePredmete(); let zbrojZ = 0, brojZ = 0;
-
-            if(!predmeti || predmeti.length === 0) { document.getElementById("ukupniGlavniProsjek").innerText = "0.00"; return; }
-
-            let obradeni = predmeti.map(p => {
-                let stat = izracunajStatistikuPredmeta(p);
-                return { ...p, pr: stat.pr, zak: stat.zak };
-            });
-
-            if (trenutanNacinSorta === "nizi") { obradeni.sort((a, b) => a.pr - b.pr); } 
-            else if (trenutanNacinSorta === "visi") { obradeni.sort((a, b) => b.pr - a.pr); }
-
-            obradeni.forEach(p => {
-                if(p.zak > 0) { zbrojZ += p.zak; brojZ++; }
-
-                let tipBedz = p.kategorija === "Modularni predmet" 
-                    ? `<span style="background: #a855f7; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; letter-spacing: 0.5px; margin-left: 6px; vertical-align: middle;">⚙️ MODULARNI</span>`
-                    : `<span style="background: #0284c7; color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; letter-spacing: 0.5px; margin-left: 6px; vertical-align: middle;">📚 KLASIČNI</span>`;
-
-                let unutarnjiSadrzajHtml = "";
-
-                if(p.kategorija === "Modularni predmet") {
-                    let moduliHtml = (p.moduli || []).map((m, mIdx) => {
-                        let mSve = [...(m.ocjene || []), ...(simuliraneOcjene[`${p.id}_m_${mIdx}`] || [])];
-                        let mPr = mSve.length > 0 ? (mSve.reduce((a,b)=>a+b,0) / mSve.length).toFixed(2) : '0.00';
-                        
-                        let moHtml = (m.ocjene || []).map((o, i) => `<span class="ocjena-broj" onclick="obrisiKliknutuOcenu(${p.id}, ${i}, ${mIdx})">${o}</span>`).join('');
-                        let msHtml = (simuliraneOcjene[`${p.id}_m_${mIdx}`] || []).map(o => `<span class="ocjena-broj simulirana">${o}</span>`).join('');
-
-                        return `
-                            <div class="modul-redak">
-                                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:4px; color:var(--text-boja);">
-                                    <span>📄 Modul ${mIdx + 1}</span>
-                                    <span style="color:var(--accent-boja)">Ø ${mPr}</span>
-                                </div>
-                                <div style="margin-bottom:6px;">${moHtml || '<span style="color:#555; font-size:11px;">Nema ocjena. </span>'}${msHtml}</div>
-                                <div class="gubi-ocjena-red">
-                                    ${[1,2,3,4,5].map(v=>`<button class="gumb-brza-ocjena" style="padding:4px;" onclick="ubaciBrzuOcenu(${p.id},${v},${mIdx})">+${v}</button>`).join('')}
-                                </div>
-                                <div class="panik-zona" style="padding:4px; margin-top:4px;">
-                                    <div class="panik-naslov"><span>? SIMULIRAJ</span> <button class="gumb-mini" style="background:#e11d48; border:none; padding:1px 4px; font-size:9px;" onclick="ocistiSimulaciju(${p.id},${mIdx})">Reset</button></div>
-                                    <div class="gubi-ocjena-red" style="margin-bottom:0;">
-                                        ${[1,2,3,4,5].map(v=>`<button class="gumb-brza-ocjena" style="background:#e11d48; border:none; padding:4px;" onclick="simulirajOcjenu(${p.id},${v},${mIdx})">?${v}</button>`).join('')}
-                                    </div>
-                                </div>
-                            </div>`;
-                    }).join('');
-
-                    let sveSveModularneOcjene = [];
-                    (p.moduli || []).forEach((m, mIdx) => {
-                        sveSveModularneOcjene.push(...(m.ocjene || []));
-                        sveSveModularneOcjene.push(...(simuliraneOcjene[`${p.id}_m_${mIdx}`] || []));
-                    });
-                    let ciljEkranModul = p.ciljanaOcjena > 0 ? `<div class="prikaz-cilja-box">🎯 Cilj predmeta: ${p.ciljanaOcjena} | ${dnoKalkulacijaCilja(sveSveModularneOcjene, p.ciljanaOcjena)}</div>` : "";
-
-                    unutarnjiSadrzajHtml = `
-                        <div id="unutarnji-sadrzaj-${p.id}" style="display:none; margin-top:10px; border-top:1px solid var(--border-boja); padding-top:10px;">
-                            ${moduliHtml}
-                            <div style="margin-top:10px; background:rgba(0,0,0,0.2); padding:8px; border-radius:8px;">
-                                <label style="font-size:11px; font-weight:bold; color:var(--accent-boja);">POSTAVI CILJ ZA PREDMET:</label>
-                                <select onchange="postaviCiljNaPredmet(${p.id}, this.value)" style="margin-top:4px; margin-bottom:0;">
-                                    <option value="0" ${p.ciljanaOcjena===0?'selected':''}>Bez cilja</option>
-                                    <option value="2" ${p.ciljanaOcjena===2?'selected':''}>Dovoljan (2)</option>
-                                    <option value="3" ${p.ciljanaOcjena===3?'selected':''}>Dobar (3)</option>
-                                    <option value="4" ${p.ciljanaOcjena===4?'selected':''}>Vrlo Dobar (4)</option>
-                                    <option value="5" ${p.ciljanaOcjena===5?'selected':''}>Odličan (5)</option>
-                                </select>
-                            </div>
-                            ${ciljEkranModul}
-                            <div style="display:flex; justify-content:space-between; margin-top:12px; align-items:center;">
-                                <span style="font-size:11px; color:var(--tekst-svijetli);">Ručno zaključi:</span>
-                                <select onchange="promijeniZakljucnuOcenu(${p.id}, this.value)" style="width:auto; padding:2px; margin:0; font-size:12px;">
-                                    <option value="0" ${p.ručniZakljucak===0?'selected':''}>Auto (Prosjek Modula)</option>
-                                    <option value="1" ${p.ručniZakljucak===1?'selected':''}>1</option><option value="2" ${p.ručniZakljucak===2?'selected':''}>2</option>
-                                    <option value="3" ${p.ručniZakljucak===3?'selected':''}>3</option><option value="4" ${p.ručniZakljucak===4?'selected':''}>4</option><option value="5" ${p.ručniZakljucak===5?'selected':''}>5</option>
-                                </select>
-                            </div>
-                            <div style="display:flex; justify-content:flex-end; margin-top:12px;"><button onclick="obrisiPredmet(${p.id})" style="color:#ef4444; background:none; border:none; cursor:pointer; font-size:12px;">🗑️ Ukloni predmet</button></div>
-                        </div>`;
-                } else {
-                    let oHtml = (p.ocjene || []).map((o, i) => `<span class="ocjena-broj" onclick="obrisiKliknutuOcenu(${p.id}, ${i})">${o}</span>`).join('');
-                    let sHtml = (simuliraneOcjene[p.id] || []).map(o => `<span class="ocjena-broj simulirana">${o}</span>`).join('');
-                    let sveOcjene = [...(p.ocjene || []), ...(simuliraneOcjene[p.id] || [])];
-                    let ciljEkran = p.ciljanaOcjena > 0 ? `<div class="prikaz-cilja-box">🎯 Cilj: ${p.ciljanaOcjena} | ${dnoKalkulacijaCilja(sveOcjene, p.ciljanaOcjena)}</div>` : "";
-
-                    unutarnjiSadrzajHtml = `
-                        <div id="unutarnji-sadrzaj-${p.id}" style="display:none; margin-top:10px; border-top:1px solid var(--border-boja); padding-top:10px;">
-                            <div style="margin-bottom:8px;">${oHtml || '<span style="color:#666; font-size:12px;">Nema ocjena. </span>'}${sHtml}</div>
-                            <div style="font-size:11px; font-weight:bold; color:var(--accent-boja); margin-bottom:4px;">DODAJ OCJENU:</div>
-                            <div class="gubi-ocjena-red">
-                                ${[1,2,3,4,5].map(v=>`<button class="gumb-brza-ocjena" onclick="ubaciBrzuOcenu(${p.id},${v})">+${v}</button>`).join('')}
-                            </div>
-                            <div class="panik-zona">
-                                <div class="panik-naslov"><span>🔍 ŠTO AKO DOBIJEM?</span> <button class="gumb-mini" style="background:#e11d48; border:none; padding:2px 6px;" onclick="ocistiSimulaciju(${p.id})">Reset</button></div>
-                                <div class="gubi-ocjena-red">
-                                    ${[1,2,3,4,5].map(v=>`<button class="gumb-brza-ocjena" style="background:#e11d48;border:none;" onclick="simulirajOcjenu(${p.id},${v})">?${v}</button>`).join('')}
-                                </div>
-                            </div>
-                            <div style="margin-top:10px; background:rgba(0,0,0,0.2); padding:8px; border-radius:8px;">
-                                <label style="font-size:11px; font-weight:bold; color:var(--accent-boja);">POSTAVI CILJ:</label>
-                                <select onchange="postaviCiljNaPredmet(${p.id}, this.value)" style="margin-top:4px; margin-bottom:0;">
-                                    <option value="0" ${p.ciljanaOcjena===0?'selected':''}>Bez cilja</option>
-                                    <option value="2" ${p.ciljanaOcjena===2?'selected':''}>Dovoljan (2)</option>
-                                    <option value="3" ${p.ciljanaOcjena===3?'selected':''}>Dobar (3)</option>
-                                    <option value="4" ${p.ciljanaOcjena===4?'selected':''}>Vrlo Dobar (4)</option>
-                                    <option value="5" ${p.ciljanaOcjena===5?'selected':''}>Odličan (5)</option>
-                                </select>
-                            </div>
-                            ${ciljEkran}
-                            <div style="display:flex; justify-content:space-between; margin-top:12px; align-items:center;">
-                                <span style="font-size:11px; color:var(--tekst-svijetli);">Ručno zaključi:</span>
-                                <select onchange="promijeniZakljucnuOcenu(${p.id}, this.value)" style="width:auto; padding:2px; margin:0; font-size:12px;">
-                                    <option value="0" ${p.ručniZakljucak===0?'selected':''}>Auto (Prosjek)</option>
-                                    <option value="1" ${p.ručniZakljucak===1?'selected':''}>1</option><option value="2" ${p.ručniZakljucak===2?'selected':''}>2</option>
-                                    <option value="3" ${p.ručniZakljucak===3?'selected':''}>3</option><option value="4" ${p.ručniZakljucak===4?'selected':''}>4</option><option value="5" ${p.ručniZakljucak===5?'selected':''}>5</option>
-                                </select>
-                            </div>
-                            <div style="display:flex; justify-content:flex-end; margin-top:12px;"><button onclick="obrisiPredmet(${p.id})" style="color:#ef4444; background:none; border:none; cursor:pointer; font-size:12px;">🗑️ Ukloni predmet</button></div>
-                        </div>`;
-                }
-
-                listaDiv.innerHTML += `
-                    <div class="predmet-kartica ${p.zak<=2?'kritican':'stabilan'}">
-                        <div class="predmet-glavno" onclick="toggleSadrzajKartice(${p.id})">
-                            <div class="predmet-info">
-                                <h4 style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">${p.naziv} ${tipBedz}</h4>
-                                <p style="text-transform:uppercase; font-size:10px; color:var(--tekst-svijetli); margin: 4px 0 0 0;">Tip: ${p.kategorija}</p>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-size: 14px; font-weight: bold;">${p.pr.toFixed(2)}</span>
-                                <div class="plavi-kruzic">${p.zak || '-'}</div>
-                            </div>
-                        </div>
-                        ${unutarnjiSadrzajHtml}
-                    </div>`;
-            });
-
-            let konacniProsjek = brojZ > 0 ? (zbrojZ / brojZ) : 0;
-            document.getElementById("ukupniGlavniProsjek").innerText = konacniProsjek.toFixed(2);
-            
-            let roast = "Sjedni i uči, popravni je blizu!";
-            if(konacniProsjek >= 4.5) roast = "Ti si apsolutni genijalac! Samo tako nastavi! 🏆";
-            else if(konacniProsjek >= 3.5) roast = "Čvrsta četvorka. Možeš ti i bolje ako zapneš! 💪";
-            else if(konacniProsjek >= 2.5) roast = "Opasna zona, nemoj previše visiti na TikToku! 📉";
-            document.getElementById("roastZon").innerText = roast;
-        }
-    </script>
+function templates(b){b.innerHTML=`<div class="home-grid" style="margin-top:12px"><div class="card"><h3>Ugrađeni predlošci</h3><button class="list-item btn sec" style="width:100%;text-align:left" onclick="preset('Osnovna škola',['Hrvatski jezik','Matematika','Priroda','Povijest','Geografija','Engleski jezik','Informatika','Tjelesna i zdravstvena kultura'])">🎒 Osnovna škola</button><button class="list-item btn sec" style="width:100%;text-align:left" onclick="preset('Gimnazija',['Hrvatski jezik','Matematika','Engleski jezik','Njemački jezik','Fizika','Kemija','Biologija','Povijest','Geografija','Informatika'])">🏛️ Gimnazija</button><button class="list-item btn sec" style="width:100%;text-align:left" onclick="preset('Strukovna škola',['Strukovna teorija','Stručna praksa','Matematika','Hrvatski jezik','Engleski jezik','Računalstvo'],true)">⚙️ Strukovna škola – modularna</button><button class="list-item btn sec" style="width:100%;text-align:left" onclick="preset('Izborni i jezici',['Vjeronauk','Etika','Talijanski jezik','Francuski jezik','Informatika'])">🌍 Izborni predmeti i jezici</button><div class="field"><label>Kod za uvoz</label><input id="templateCode" placeholder="Zalijepi kod predloška"></div><button class="btn sec" onclick="importCode()">📥 Unesi kod</button></div><div class="card"><h3>Moji predlošci</h3><button class="btn" onclick="saveTemplate()">＋ Spremi trenutni razred</button>${S.templates.map((t,i)=>`<div class="list-item"><b>${esc(t.name)}</b><div class="row" style="margin-top:7px"><button class="btn tiny sec" onclick="ownTemplate(${i})">Uvezi</button><button class="btn tiny sec" onclick="renameTemplate(${i})">Preimenuj</button><button class="btn tiny danger" onclick="deleteTemplate(${i})">Obriši</button></div></div>`).join('')||'<p class="muted">Nema vlastitih predložaka.</p>'}<button class="btn sec" style="margin-top:8px" onclick="exportTemplateCode()">Izvezi kod predložaka</button></div></div>`}
+function preset(name,names,mod=false){modal('Odaberi predmete',`<div class="grid">${names.map(n=>`<label class="list-item"><input type="checkbox" class="pc" checked data-name="${esc(n)}" data-mod="${mod}"> ${esc(n)}</label>`).join('')}</div><button class="btn" onclick="importPreset()">Uvezi odabrano</button>`,'')}
+function importPreset(){
+ const checked=$$('.pc:checked');
+ if(!checked.length)return toast('Odaberi barem jedan predmet');
+ let count=1;
+ if(checked.some(c=>c.dataset.mod==='true')){
+  count=Number(prompt('Koliko modula ima svaki modularni predmet iz predloška?',1));
+  if(!Number.isInteger(count)||count<1||count>30)return toast('Unesi cijeli broj modula od 1 do 30');
+ }
+ snap();
+ checked.forEach(c=>{
+  const modular=c.dataset.mod==='true';
+  const modules=modular?Array.from({length:count},(_,i)=>({id:uid(),name:'Modul '+(i+1),grades:[]})):[];
+  profile().subjects.push({id:uid(),name:c.dataset.name,category:modular?'Modularni predmet':'Klasični predmet',grades:[],modules,final:null,goal:null,open:false});
+ });
+ save();closeModal();render();sectionGo('templates');
+}
+function saveTemplate(){const name=prompt('Naziv vlastitog predloška');if(!name)return;snap();S.templates.push({id:uid(),name,subjects:profile().subjects.map(s=>({name:s.name,modules:(s.modules||[]).map(m=>({name:m.name}))}))});save();sectionGo('templates')}
+function ownTemplate(i){const t=S.templates[i];modal('Odaberi predmete',`<div class="grid">${t.subjects.map((s,j)=>`<label class="list-item"><input type="checkbox" class="oc" checked data-i="${j}"> ${esc(s.name)}</label>`).join('')}</div><button class="btn" onclick="importOwn(${i})">Uvezi odabrano</button>`)}
+function importOwn(i){
+ const t=S.templates[i];if(!t)return;
+ const indexes=$$('.oc:checked').map(c=>Number(c.dataset.i));
+ if(!indexes.length)return toast('Odaberi barem jedan predmet');
+ snap();
+ indexes.forEach(j=>{
+  const source=t.subjects[j];const modular=source.modules&&source.modules.length>0;
+  const modules=modular?source.modules.map((m,k)=>({id:uid(),name:m.name||('Modul '+(k+1)),grades:[]})):[];
+  profile().subjects.push({id:uid(),name:source.name,category:modular?'Modularni predmet':'Klasični predmet',grades:[],modules,final:null,goal:null,open:false});
+ });
+ save();closeModal();render();sectionGo('templates');toast('Predlošci uvezeni');
+}
+function renameTemplate(i){
+ const t=S.templates[i];const name=prompt('Novi naziv predloška',t.name);if(!name||name===t.name)return;
+ snap();t.name=name.trim();save();sectionGo('templates');
+}
+function deleteTemplate(i){if(!confirm('Obrisati vlastiti predložak?'))return;snap();S.templates.splice(i,1);save();sectionGo('templates')}
+function copyExportTemplate(){
+ const el=$('#exportTemplate');if(!el)return;
+ navigator.clipboard?.writeText(el.value).then(()=>toast('Kod predloška kopiran')).catch(()=>{
+  el.select();document.execCommand('copy');toast('Kod predloška kopiran');
+ });
+}
+function importCode(){
+ const code=$('#templateCode')?.value.trim();if(!code)return toast('Zalijepi kod predloška');
+ let templates;
+ try{templates=JSON.parse(decodeURIComponent(escape(atob(code))))}catch(e){return toast('Kod predloška nije valjan')}
+ if(!Array.isArray(templates))return toast('Kod predloška nije valjan');
+ snap();S.templates=S.templates.concat(templates.map(t=>({id:uid(),name:t.name||'Vlastiti predložak',subjects:Array.isArray(t.subjects)?t.subjects:[]})));
+ save();sectionGo('templates');toast('Predlošci uvezeni');
+}
+function exportTemplateCode(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S.templates.map(t=>({name:t.name,subjects:t.subjects}))))));modal('Kod za razmjenu',`<div class="field"><label>Kod</label><textarea id="exportTemplate">${code}</textarea></div><button class="btn" onclick="copyExportTemplate()">Kopiraj kod</button>`,'small')}
+function news(){modal('Novosti – verzija 2.0',`
+<div class="card"><b>Što je novo u Verziji 2.0</b>
+<ul>
+<li>Svaka kartica predmeta ima jasne <b>Glavni</b> i <b>Dodatni</b> tab.</li>
+<li>Glavni tab: ocjene, brze +1 do +5, više ocjena odjednom, zaključna ocjena i uređivanje/brisanje.</li>
+<li>Dodatni tab: cilj A/B/C, moduli, datum, premještanje, kopiranje i brisanje predmeta.</li>
+<li>Kod stvaranja modularnog predmeta ili dodavanja modula sada pita koliko modula želiš.</li>
+<li>Dodano jasno objašnjenje: moduli su zasebne cjeline čiji prosjeci čine prosjek predmeta.</li>
+<li>Brze gumbe <b>↩️ Undo</b> i <b>↪️ Redo</b> možete koristiti pri vrhu, unutar kartice i kod većih radnji.</li>
+<li>Izvoz i uvoz sigurnosne kopije na mobitelu: pomoćni prikaz, kopiranje JSON-a i uvoz datoteke ili koda.</li>
+<li>Više ugrađenih i vlastitih predložaka, detaljnije statistike, filtri, predlošci razreda i arhiva.</li>
+<li>Svjedodžba se može pregledati, ispisati, podijeliti, kopirati i spremiti u arhivu.</li>
+<li>Spremljeni podatci i stara verzija localStorage ostaju kompatibilni.</li>
+</ul></div>
+<h3>Kratke upute</h3>
+<p>Otvorite predmet i koristite tab <b>Glavni</b> za ocjene te <b>Dodatni</b> za cilj, module i rad s predmetom. Postavke, teme i sigurnosne kopije nalaze se pod <b>⚙️</b>. Statistike, predloške i uputstva nalaze se u <b>🧭</b>. Pogrešku uvijek možete poništiti ili vratiti pomoću strelica.</p>
+<p class="muted small">Verzija: 2.0</p>`,'small')}
+function archive(b){b.innerHTML=`<div class="row" style="margin-top:12px"><button class="btn" onclick="saveCertificate()">💾 Spremi svjedodžbu</button><button class="btn sec" onclick="showCertificate()">Prikaži svjedodžbu</button></div><div id="archiveList" style="margin-top:12px"></div>`;archiveList()} 
+function archiveList(){const b=$('#archiveList');if(b)b.innerHTML=S.archives.map((a,i)=>`<div class="list-item"><b>${esc(a.label)}</b><div class="muted small">${esc(a.date)}</div><div class="row" style="margin-top:7px"><button class="btn tiny sec" onclick="viewArchive(${i})">Prikaži</button><button class="btn tiny danger" onclick="deleteArchive(${i})">Obriši</button></div></div>`).join('')||'<p class="muted">Arhiva je prazna.</p>'}
+function viewArchive(i){const a=S.archives[i];if(a&&a.data)certificate(a.data,a.label||'Svjedodžba')}
+function deleteArchive(i){if(!confirm('Obrisati zapis iz arhive?'))return;snap();S.archives.splice(i,1);save();archiveList()}
+function saveCertificate(){const label=prompt('Naziv razreda i godine');if(!label)return;snap();S.archives.push({id:uid(),label,date:new Date().toLocaleDateString('hr-HR'),data:JSON.parse(JSON.stringify(profile()))});save();archiveList();toast('Svjedodžba spremljena')}
+function showCertificate(){certificate(profile(),'Svjedodžba')}
+function certificate(p,title){const rows=p.subjects.map(s=>`${s.name}: ${closing(s)}`).join('\n');const text=`${title}\n${p.name}\n${rows}`;modal(title,`<h2>${esc(p.name)}</h2>${p.subjects.map(s=>`<div class="switch"><span>${esc(s.name)}</span><b>${closing(s)}</b></div>`).join('')}<div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn sec" onclick="window.print()">🖨️ Ispiši</button><button class="btn sec" onclick="shareCertificate(${JSON.stringify(text).replace(/'/g,'&#39;')})">📤 Podijeli</button><button class="btn sec" onclick="copyCertificate(${JSON.stringify(text).replace(/'/g,'&#39;')})">📋 Kopiraj</button><button class="btn" onclick="saveCertificateFromPreview()">💾 Spremi u arhivu</button></div>`)}
+function shareCertificate(text){if(navigator.share){navigator.share({title:'Svjedodžba',text}).catch(()=>{})}else copyCertificate(text)}
+function copyCertificate(text){navigator.clipboard?.writeText(text).then(()=>toast('Svjedodžba kopirana')).catch(()=>toast('Kopiranje nije dostupno'))}
+function saveCertificateFromPreview(){const label=prompt('Naziv razreda i školske godine (npr. 2. razred – 2025./2026.)');if(!label)return;snap();S.archives.push({id:uid(),label,date:new Date().toLocaleDateString('hr-HR'),data:JSON.parse(JSON.stringify(profile()))});save();toast('Svjedodžba spremljena u arhivu')}
+function help(b){b.innerHTML=`<div class="field"><label>Pretraži uputstva</label><input id="helpSearch" placeholder="🔍 Traži uputstvo" oninput="filterHelp()"></div><div id="helpList">${helpData().map(s=>`<section class="card help-section"><h3>${s.title}</h3><p>${s.text}</p><div class="visual">${s.visual}</div></section>`).join('')}</div>`}
+function helpData(){return [{title:'Početna i ocjene',text:'Otvorite predmet: u Glavnom tabu dodajte pojedinačne ili više ocjena odjednom.',visual:'<span class="grade">5</span> <span class="grade">4</span> <b>→</b> <span class="btn tiny">Dodaj</span>'},{title:'Moduli i prosjek',text:'Moduli su zasebne cjeline unutar predmeta. Svaki modul ima vlastite ocjene; prosjeci modula čine prosjek predmeta.',visual:'<div class="module best"><b>Modul 1</b> · prosjek 4,50</div><div class="module"><b>Modul 2</b> · prosjek 4,00</div>'},{title:'Undo i Redo',text:'↩️ poništava zadnju promjenu, a ↪️ vraća poništeno. Gumbe imate pri vrhu i unutar kartica.',visual:'<span class="icon">↩️</span> <span class="icon">↪️</span>'},{title:'Ciljevi A/B/C',text:'Postavite cilj u Dodatnom tabu i pregledajte moguće kombinacije ocjena za postizanje cilja.',visual:'<b>Opcija A:</b> 5 × 5 · <b>B:</b> 4 i 5 · <b>C:</b> miks'},{title:'Arhiva svjedodžbi',text:'Spremite svjedodžbu po razredu i godini, zatim je pregledajte, ispišite ili podijelite.',visual:'<span class="btn tiny">💾 Spremi u arhivu</span>'},{title:'Sigurnosna kopija',text:'Izvezite JSON kopiju u Podacima. Na mobitelu možete kopirati JSON ili uvesti datoteku/kod ako preuzimanje nije dostupno.',visual:'<span class="btn tiny">Izvezi</span> <span class="btn tiny">Uvezi</span>'},{title:'Statistike i predlošci',text:'Kompas pruža statistike po mjesecima i predmetima te ugrađene i vlastite predloške razreda.',visual:'<span class="icon">🧭</span>'},{title:'Postavke i dizajni',text:'Promijenite svijetlu/tamnu temu, dizajn i prikaz predmeta u Postavkama.',visual:'<span class="icon">🌙</span> <span class="icon">◫</span>'}]}
+function filterHelp(){const q=$('#helpSearch').value.trim().toLowerCase();$$('.help-section').forEach((e,i)=>e.classList.toggle('hidden',!(helpData()[i].title+' '+helpData()[i].text).toLowerCase().includes(q)))}
+function settings(){modal('Postavke',`<div class="tabs"><button class="tab active" onclick="settingsTab('profiles',this)">Profili</button><button class="tab" onclick="settingsTab('theme',this)">Tema i dizajn</button><button class="tab" onclick="settingsTab('data',this)">Podaci</button></div><div id="settingsBody"></div>`);settingsTab('profiles',$('.tabs .tab'))}
+function settingsTab(name,el){$$('.tabs .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');const b=$('#settingsBody');if(name==='profiles')b.innerHTML=`<h3>Profili</h3>${S.profiles.map(p=>`<div class="list-item"><div class="row between"><button class="btn ${p.id===profile().id?'':'sec'}" onclick="switchProfile('${p.id}')">${p.id===profile().id?'Aktivan: ':''}${esc(p.name)}</button><div class="row"><button class="btn tiny sec" onclick="renameProfile('${p.id}')">Preimenuj</button><button class="btn tiny danger" onclick="deleteProfile('${p.id}')">Obriši</button></div></div></div>`).join('')}<button class="btn" onclick="newProfile()">＋ Novi profil</button>`;if(name==='theme')b.innerHTML=`<div class="field"><label>Tema</label><select onchange="setTheme(this.value)"><option value="light" ${S.settings.theme==='light'?'selected':''}>Svijetla</option><option value="dark" ${S.settings.theme==='dark'?'selected':''}>Tamna</option></select></div><div class="field"><label>Dizajn</label><select onchange="setDesign(this.value)"><option value="current" ${S.settings.design==='current'?'selected':''}>Trenutni dizajn</option><option value="minimal" ${S.settings.design==='minimal'?'selected':''}>Moderni / Minimal</option><option value="contrast" ${S.settings.design==='contrast'?'selected':''}>Kontrastni / Fokus</option><option value="ocean" ${S.settings.design==='ocean'?'selected':''}>Oceanski mir</option><option value="forest" ${S.settings.design==='forest'?'selected':''}>Šumska svježina</option><option value="lavender" ${S.settings.design==='lavender'?'selected':''}>Lavandino / Studio</option><option value="studio" ${S.settings.design==='studio'?'selected':''}>Zlatni / Studio</option></select></div><div class="switch"><span>Crveni rub slabog prosjeka</span><input type="checkbox" ${S.settings.redBorder?'checked':''} onchange="snap();S.settings.redBorder=this.checked;save();render()"></div><div class="switch"><span>Oznaka tipa predmeta</span><input type="checkbox" ${S.settings.typeBadge?'checked':''} onchange="snap();S.settings.typeBadge=this.checked;save();render()"></div><div class="switch"><span>Drži otvorene kartice</span><input type="checkbox" ${S.settings.keepCards?'checked':''} onchange="snap();S.settings.keepCards=this.checked;save()"></div>`;if(name==='data')b.innerHTML=`<button class="btn sec" onclick="exportData()">Izvezi sigurnosnu kopiju</button><div class="field"><label>Uvezi datoteku</label><input type="file" accept=".json,application/json" onchange="importData(this.files[0])"></div><div class="field"><label>Uvezi kroz JSON kod</label><textarea id="backupCode" placeholder="Zalijepi sadržaj sigurnosne kopije"></textarea></div><button class="btn sec" onclick="importBackupCode()">Uvezi JSON kod</button><button class="btn danger" onclick="resetGrades()">Reset samo ocjena</button><button class="btn danger" onclick="resetApp()" style="margin-top:8px">Potpuni reset aplikacije</button><p class="muted small">Ukupno upisanih ocjena: ${countGrades()}</p><p class="muted small">Verzija 2.0</p>`}
+function switchProfile(id){snap();S.current=S.profiles.findIndex(p=>p.id===id);save();closeModal();render()}function newProfile(){const name=prompt('Naziv profila');if(!name)return;snap();S.profiles.push({id:uid(),name,subjects:[]});S.current=S.profiles.length-1;save();settings()}function renameProfile(id){const p=S.profiles.find(x=>x.id===id),v=prompt('Novi naziv profila',p.name);if(v){snap();p.name=v;save();settings();renderHead()}}function deleteProfile(id){if(S.profiles.length===1)return toast('Ne može se obrisati zadnji profil');if(!confirm('Obrisati profil i sve podatke?'))return;snap();const i=S.profiles.findIndex(p=>p.id===id);S.profiles.splice(i,1);if(S.current>=S.profiles.length)S.current=S.profiles.length-1;save();settings();render()}function setTheme(v){snap();S.settings.theme=v;save();applyTheme()}function setDesign(v){snap();S.settings.design=v;save();applyTheme()}function countGrades(){let n=0;profile().subjects.forEach(s=>{n+=s.grades.length;s.modules?.forEach(m=>n+=m.grades.length)});return n}
+function resetGrades(){if(!confirm('Obrisati sve ocjene u aktivnom razredu?'))return;snap();profile().subjects.forEach(s=>{s.grades=[];s.modules?.forEach(m=>m.grades=[])});save();closeModal();render();toast('Ocjene resetirane')}
+function exportData(){
+ const text=JSON.stringify(S,null,2);
+ modal('Sigurnosna kopija',`<p class="muted small">Datoteku možeš preuzeti ili kopirati sav JSON kod, osobito ako preglednik na mobitelu blokira preuzimanje.</p><div class="row"><button class="btn" onclick="downloadBackup()">⬇️ Preuzmi datoteku</button><button class="btn sec" onclick="copyBackupJson()">📋 Kopiraj JSON</button></div><div class="field"><label>JSON sigurnosne kopije</label><textarea id="backupJson" spellcheck="false">${esc(text)}</textarea></div>`,'');
+}
+function downloadBackup(){
+ const text=$('#backupJson')?.value||JSON.stringify(S,null,2);
+ try{
+  const blob=new Blob([text],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='e-dnevnik-sigurnosna-kopija.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Datoteka pripremljena');
+ }catch(e){toast('Preuzimanje nije dostupno — kopiraj JSON')}
+}
+function copyBackupJson(){
+ const el=$('#backupJson');if(!el)return;
+ const copy=()=>{el.select();document.execCommand('copy');toast('JSON kopiran')};
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(el.value).then(()=>toast('JSON kopiran')).catch(copy);else copy();
+}
+function importData(file){
+ if(!file)return;
+ if(file.size>20*1024*1024)return toast('Datoteka je prevelika');
+ const r=new FileReader();
+ r.onerror=()=>toast('Datoteku nije moguće pročitati');
+ r.onload=()=>importBackupText(String(r.result||''),true);
+ r.readAsText(file,'UTF-8');
+}
+function importBackupCode(){const text=$('#backupCode')?.value.trim();if(!text)return toast('Zalijepi JSON sigurnosne kopije');importBackupText(text,false)}
+function importBackupText(text,fromFile){
+ try{
+  const parsed=JSON.parse(text);
+  if(!parsed||(!Array.isArray(parsed.profiles)&&!parsed.racuni))throw new Error('Neispravan oblik');
+  if(!confirm('Uvesti sigurnosnu kopiju? Trenutni podaci bit će zamijenjeni.'))return;
+  snap();S=migrate(parsed);save();closeModal();render();toast(fromFile?'Datoteka uspješno uvezena':'Kod uspješno uvezen');
+ }catch(e){toast('Sigurnosna kopija nije valjana')}
+}
+function resetApp(){if(!confirm('Potpuno resetirati aplikaciju?'))return;S=def();localStorage.setItem(KEY,JSON.stringify(S));save();closeModal();render();toast('Aplikacija resetirana')}
+$('#compass').onclick=()=>openCompass(S.lastSection);$('#news').onclick=news;$('#settings').onclick=settings;$('#profileHead').onclick=settings;
+load();render();
+</script>
 </body>
 </html>
