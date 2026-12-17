@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 112">
+  <defs>
+    <linearGradient id="book" x1="12" y1="56" x2="116" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2864f0"/>
+      <stop offset=".52" stop-color="#168ee8"/>
+      <stop offset="1" stop-color="#08b8c5"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#book)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 13h22c10 0 18 4 23 11 5-7 13-11 23-11h22c6 0 10 4 10 10v61c0 6-4 10-10 10H88c-10 0-18 3-24 9-6-6-14-9-24-9H19c-6 0-10-4-10-10V23c0-6 4-10 10-10Z" stroke-width="5.5"/>
+    <path d="M64 25v77M18 20v63c0 4 2 6 6 6h16M110 20v63c0 4-2 6-6 6H88" stroke-width="4.5"/>
+  </g>
+  <g fill="none" stroke="url(#book)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+    <path d="M48 30c-8-4-21-5-25 2-4 6 0 12 8 14l12 3c7 2 7 9 0 11l-12 3c-8 2-10 9-6 15 4 7 17 8 26 4"/>
+    <path d="M73 30c8-4 19-5 31-4M73 42c8-4 19-5 31-4M73 55l13-5m-13 19 11-4M73 80c8-4 19-5 31-4"/>
+  </g>
+  <path d="m88 57 7 8 14-17" fill="none" stroke="url(#book)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.5"/>
+</svg>
